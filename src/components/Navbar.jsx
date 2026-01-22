@@ -43,10 +43,13 @@ const Navbar = () => {
                         </Link>
 
                         {/* Dropdown for Curriculum */}
-                        <div className="relative group">
+                        <div 
+                            className="relative group"
+                            onMouseEnter={() => setIsDropdownOpen(true)}
+                            onMouseLeave={() => setIsDropdownOpen(false)}
+                        >
                              <button 
                                 className="px-4 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center"
-                                onMouseEnter={() => setIsDropdownOpen(true)}
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                              >
                                 Learn JavaScript
@@ -55,10 +58,10 @@ const Navbar = () => {
 
                              {/* Mega Menu / Dropdown */}
                              <div 
-                                className={`absolute left-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl ring-1 ring-black ring-opacity-5 transition-all duration-200 origin-top-left ${isDropdownOpen ? 'opacity-100 scale-100 visible' : 'opacity-0 scale-95 invisible'}`}
-                                onMouseLeave={() => setIsDropdownOpen(false)}
+                                className={`absolute left-0 top-full pt-2 w-72 transition-all duration-200 origin-top-left ${isDropdownOpen ? 'opacity-100 scale-100 visible' : 'opacity-0 scale-95 invisible'}`}
                              >
-                                <div className="py-2">
+                                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl ring-1 ring-black ring-opacity-5 overflow-hidden">
+                                    <div className="py-2">
                                     {curriculum.map((category) => (
                                         <div key={category.id} className="relative group/nested px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
                                             <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1 border-b border-gray-100 dark:border-gray-700 pb-1">
@@ -78,6 +81,7 @@ const Navbar = () => {
                                             </div>
                                         </div>
                                     ))}
+                                </div>
                                 </div>
                              </div>
                         </div>
