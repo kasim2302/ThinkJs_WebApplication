@@ -2,30 +2,29 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { curriculum } from '../data/curriculum';
 
 const Navbar = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(false); // Mobile menu
+    const [openCategory, setOpenCategory] = useState(null); // Mobile category accordion
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false); // Desktop dropdown
     const { isDark, toggleTheme } = useTheme();
     const { user, logout } = useAuth();
     
-    const navLinks = [
-        { name: 'Home', path: '/' },
-        { name: 'Arrow Functions', path: '/arrow-functions' },
-        { name: 'Variables', path: '/variables' },
-        { name: 'Classes', path: '/classes' },
-        { name: 'Destructuring', path: '/destructuring' },
-        { name: 'Promises', path: '/promises' },
-        { name: 'Modules', path: '/modules' },
-        { name: 'Practice', path: '/practice' },
-    ];
-
+    // Flatten curriculum for easier access if needed, or iterate directly
+   
     const handleLogout = () => {
       logout();
       setIsOpen(false);
       navigate('/');
     };
+
+    const handleMobileLinkClick = () => {
+        setIsOpen(false);
+        setOpenCategory(null);
+    }
 
     return (
         <nav className="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 transition-colors duration-300">
@@ -33,25 +32,59 @@ const Navbar = () => {
                 <div className="flex justify-between h-16">
                     <div className="flex items-center">
                         <Link to="/" className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400">
-                            ThinkJS
+                            MasterJs
                         </Link>
                     </div>
 
                     {/* Desktop Menu */}
                     <div className="hidden lg:flex items-center space-x-1">
-                        {navLinks.map((link) => (
-                            <Link
-                                key={link.path}
-                                to={link.path}
-                                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${
-                                    location.pathname === link.path
-                                        ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                                        : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                                }`}
-                            >
-                                {link.name}
-                            </Link>
-                        ))}
+                        <Link to="/" className="px-4 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                            Home
+                        </Link>
+
+                        {/* Dropdown for Curriculum */}
+                        <div className="relative group">
+                             <button 
+                                className="px-4 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center"
+                                onMouseEnter={() => setIsDropdownOpen(true)}
+                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                             >
+                                Learn JavaScript
+                                <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                             </button>
+
+                             {/* Mega Menu / Dropdown */}
+                             <div 
+                                className={`absolute left-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl ring-1 ring-black ring-opacity-5 transition-all duration-200 origin-top-left ${isDropdownOpen ? 'opacity-100 scale-100 visible' : 'opacity-0 scale-95 invisible'}`}
+                                onMouseLeave={() => setIsDropdownOpen(false)}
+                             >
+                                <div className="py-2">
+                                    {curriculum.map((category) => (
+                                        <div key={category.id} className="relative group/nested px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                            <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1 border-b border-gray-100 dark:border-gray-700 pb-1">
+                                                {category.title}
+                                            </div>
+                                            <div className="pl-2 space-y-1">
+                                                {category.topics.map(topic => (
+                                                     <Link 
+                                                        key={topic.id}
+                                                        to={`/topic/${topic.id}`}
+                                                        className="block text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                                                        onClick={() => setIsDropdownOpen(false)}
+                                                     >
+                                                        {topic.title}
+                                                     </Link>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                             </div>
+                        </div>
+
+                        <Link to="/practice" className="px-4 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                            Practice Area
+                        </Link>
                         
                          {/* Auth Buttons */}
                         {user ? (
@@ -127,23 +160,43 @@ const Navbar = () => {
 
             {/* Mobile Menu */}
             {isOpen && (
-                <div className="lg:hidden animate-fade-in-up">
+                <div className="lg:hidden animate-fade-in-up max-h-[80vh] overflow-y-auto">
                     <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shadow-xl">
-                        {navLinks.map((link) => (
-                            <Link
-                                key={link.path}
-                                to={link.path}
-                                onClick={() => setIsOpen(false)}
-                                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                                    location.pathname === link.path
-                                        ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                                        : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                                }`}
-                            >
-                                {link.name}
-                            </Link>
-                        ))}
+                        <Link to="/" onClick={handleMobileLinkClick} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">Home</Link>
                         
+                        <div className="border-t border-gray-100 dark:border-gray-800 my-2 pt-2">
+                             <div className="px-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Curriculum</div>
+                             {curriculum.map((category) => (
+                                <div key={category.id} className="mb-1">
+                                    <button 
+                                        onClick={() => setOpenCategory(openCategory === category.id ? null : category.id)}
+                                        className="w-full flex justify-between items-center px-3 py-2 text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md"
+                                    >
+                                        <span>{category.title}</span>
+                                        <svg className={`w-4 h-4 transition-transform ${openCategory === category.id ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                                    </button>
+                                    
+                                    {/* Nested Mobile Links */}
+                                    {openCategory === category.id && (
+                                        <div className="pl-4 space-y-1 mt-1 bg-gray-50 dark:bg-gray-800/50 rounded-md py-1">
+                                            {category.topics.map(topic => (
+                                                <Link 
+                                                    key={topic.id}
+                                                    to={`/topic/${topic.id}`}
+                                                    onClick={handleMobileLinkClick}
+                                                    className="block px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                                                >
+                                                    {topic.title}
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                             ))}
+                        </div>
+
+                         <Link to="/practice" onClick={handleMobileLinkClick} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">Practice Area</Link>
+
                          {/* Mobile Auth Links */}
                          <div className="pt-4 border-t border-gray-200 dark:border-gray-700 mt-2">
                              {user ? (
@@ -159,7 +212,7 @@ const Navbar = () => {
                                      </div>
                                       <Link 
                                         to="/profile" 
-                                        onClick={() => setIsOpen(false)}
+                                        onClick={handleMobileLinkClick}
                                         className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                                       >
                                           My Profile
@@ -173,8 +226,8 @@ const Navbar = () => {
                                  </>
                              ) : (
                                  <div className="space-y-1">
-                                    <Link to="/login" onClick={() => setIsOpen(false)} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">Login</Link>
-                                    <Link to="/register" onClick={() => setIsOpen(false)} className="block px-3 py-2 rounded-md text-base font-medium text-blue-600 font-bold">Register</Link>
+                                    <Link to="/login" onClick={handleMobileLinkClick} className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">Login</Link>
+                                    <Link to="/register" onClick={handleMobileLinkClick} className="block px-3 py-2 rounded-md text-base font-medium text-blue-600 font-bold">Register</Link>
                                  </div>
                              )}
                          </div>

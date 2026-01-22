@@ -1,202 +1,154 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Link, useNavigate } from 'react-router-dom';
-import { challenges } from '../data/challenges';
+import { curriculum } from '../data/curriculum';
 
 const Profile = () => {
-    const { user, logout, updateProfile } = useAuth();
-    const navigate = useNavigate();
-    const [solvedCount, setSolvedCount] = useState(0);
-    const [totalChallenges, setTotalChallenges] = useState(0);
-    
-    // Edit State
+    const { user, updateProfile } = useAuth();
     const [isEditing, setIsEditing] = useState(false);
-    const [editName, setEditName] = useState('');
-    const [editAvatar, setEditAvatar] = useState('');
-    const [editPassword, setEditPassword] = useState('');
-    const [editConfirmPassword, setEditConfirmPassword] = useState('');
-    const [editMessage, setEditMessage] = useState({ type: '', text: '' });
+    const [formData, setFormData] = useState({
+        name: user?.name || '',
+        avatar: user?.avatar || ''
+    });
+    const [message, setMessage] = useState('');
 
-    useEffect(() => {
-        if (!user) {
-            navigate('/login');
-            return;
-        }
-        
-        // Calculate stats
-        const solved = JSON.parse(localStorage.getItem('solvedChallenges') || '[]');
-        setSolvedCount(solved.length);
-        setTotalChallenges(challenges.length);
-        
-        // Init edit form
-        setEditName(user.name);
-        setEditAvatar(user.avatar);
-    }, [user, navigate]);
+    const handleChange = (e) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
 
-    const handleSave = (e) => {
+    const handleSubmit = (e) => {
         e.preventDefault();
-        setEditMessage({ type: '', text: '' });
-        
-        if (!editName.trim()) {
-            setEditMessage({ type: 'error', text: 'Name cannot be empty' });
-            return;
-        }
-        
-        if (editPassword && editPassword !== editConfirmPassword) {
-            setEditMessage({ type: 'error', text: 'Passwords do not match' });
-            return;
-        }
-        
-        const success = updateProfile({
-            name: editName,
-            avatar: editAvatar,
-            password: editPassword || undefined // Only send if changed
-        });
-        
+        const success = updateProfile(formData);
         if (success) {
-            setEditMessage({ type: 'success', text: 'Profile updated successfully!' });
+            setMessage('Profile updated successfully!');
             setIsEditing(false);
-            setEditPassword('');
-            setEditConfirmPassword('');
+            setTimeout(() => setMessage(''), 3000);
         } else {
-            setEditMessage({ type: 'error', text: 'Failed to update profile.' });
+            setMessage('Failed to update profile.');
         }
     };
 
-    if (!user) return null;
+    // Calculate Progress
+    const calculateProgress = (category) => {
+        // In a real app, 'user.completedTopics' would be a list of IDs.
+        // For this demo, we'll check 'user.completedChallenges' which we added to AuthContext
+        const completed = user?.completedChallenges || [];
+        
+        // Count how many topics in this category have at least one completed challenge
+        // OR simply if the topic ID is in the completed list. 
+        // Let's assume user.completedChallenges contains topicIDs for simplicity of this demo.
+        
+        const totalTopics = category.topics.length;
+        if (totalTopics === 0) return 0;
 
-    const percentage = Math.round((solvedCount / totalChallenges) * 100) || 0;
+        const completedCount = category.topics.filter(t => completed.includes(t.id)).length;
+        
+        return Math.round((completedCount / totalTopics) * 100);
+    };
+
+    if (!user) return <div className="pt-20 text-center">Please login to view profile.</div>;
 
     return (
-        <div className="min-h-screen bg-gray-100 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
-            <div className="max-w-4xl mx-auto">
+        <div className="min-h-screen pt-20 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+            <div className="max-w-4xl mx-auto mb-10">
+                
                 {/* Profile Header */}
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden animate-fade-in-up mb-8">
-                    <div className="bg-gradient-to-r from-blue-500 to-indigo-600 h-32"></div>
-                    <div className="px-6 pb-6">
-                        <div className="flex flex-col sm:flex-row items-center sm:items-end -mt-12 sm:-mt-16 mb-6">
-                            <img 
-                                src={user.avatar} 
-                                alt={user.name} 
-                                className="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-white dark:border-gray-800 shadow-md"
-                            />
-                            <div className="mt-4 sm:mt-0 sm:ml-6 text-center sm:text-left flex-1">
-                                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{user.name}</h1>
-                                <p className="text-gray-600 dark:text-gray-300">{user.email}</p>
+                <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden mb-8">
+                    <div className="h-32 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
+                    <div className="px-8 pb-8">
+                        <div className="relative flex justify-between items-end -mt-12 mb-6">
+                            <div className="flex items-end">
+                                <img 
+                                    src={user.avatar} 
+                                    alt="Profile" 
+                                    className="w-24 h-24 rounded-full border-4 border-white dark:border-gray-800 shadow-lg object-cover bg-white"
+                                />
+                                <div className="ml-4 mb-1">
+                                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{user.name}</h1>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
+                                </div>
                             </div>
-                            <div className="mt-4 sm:mt-0 flex gap-3">
-                                <button 
-                                    onClick={() => setIsEditing(!isEditing)}
-                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow transition-colors"
-                                >
-                                    {isEditing ? 'Cancel Edit' : 'Edit Profile'}
-                                </button>
-                                <button 
-                                    onClick={() => { logout(); navigate('/'); }}
-                                    className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded shadow transition-colors"
-                                >
-                                    Log Out
-                                </button>
-                            </div>
+                            <button 
+                                onClick={() => setIsEditing(!isEditing)}
+                                className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                            >
+                                {isEditing ? 'Cancel' : 'Edit Profile'}
+                            </button>
                         </div>
-                        
-                        {/* Edit Form */}
-                        {isEditing && (
-                            <div className="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6 animate-fade-in-up">
-                                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Edit Details</h3>
-                                {editMessage.text && (
-                                    <div className={`mb-4 px-4 py-2 rounded ${editMessage.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
-                                        {editMessage.text}
-                                    </div>
-                                )}
-                                <form onSubmit={handleSave} className="space-y-4 max-w-md">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Display Name</label>
-                                        <input 
-                                            type="text" 
-                                            value={editName}
-                                            onChange={(e) => setEditName(e.target.value)}
-                                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white px-3 py-2"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Avatar URL (Optional)</label>
-                                        <input 
-                                            type="text" 
-                                            value={editAvatar}
-                                            onChange={(e) => setEditAvatar(e.target.value)}
-                                            placeholder="https://example.com/image.png"
-                                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white px-3 py-2"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">New Password (leave blank to keep current)</label>
-                                        <input 
-                                            type="password" 
-                                            value={editPassword}
-                                            onChange={(e) => setEditPassword(e.target.value)}
-                                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white px-3 py-2"
-                                        />
-                                    </div>
-                                    {editPassword && (
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Confirm New Password</label>
-                                            <input 
-                                                type="password" 
-                                                value={editConfirmPassword}
-                                                onChange={(e) => setEditConfirmPassword(e.target.value)}
-                                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white px-3 py-2"
-                                            />
-                                        </div>
-                                    )}
-                                    <div className="flex gap-3">
-                                        <button type="submit" className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded shadow transition-colors">
-                                            Save Changes
-                                        </button>
-                                    </div>
-                                </form>
+
+                        {message && (
+                            <div className={`mb-4 p-3 rounded-md text-sm ${message.includes('success') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                {message}
                             </div>
+                        )}
+
+                        {isEditing ? (
+                            <form onSubmit={handleSubmit} className="space-y-4 max-w-md animate-fade-in-up">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
+                                    <input
+                                        type="text"
+                                        name="name"
+                                        value={formData.name}
+                                        onChange={handleChange}
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Avatar URL</label>
+                                    <input
+                                        type="text"
+                                        name="avatar"
+                                        value={formData.avatar}
+                                        onChange={handleChange}
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                                    />
+                                </div>
+                                <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition-colors">
+                                    Save Changes
+                                </button>
+                            </form>
+                        ) : (
+                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                                <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg text-center">
+                                    <span className="block text-2xl font-bold text-gray-900 dark:text-white">{user.completedChallenges?.length || 0}</span>
+                                    <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Topics Completed</span>
+                                </div>
+                                <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg text-center">
+                                    <span className="block text-2xl font-bold text-gray-900 dark:text-white">Active</span>
+                                    <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</span>
+                                </div>
+                                <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg text-center">
+                                    <span className="block text-2xl font-bold text-gray-900 dark:text-white">Student</span>
+                                    <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rank</span>
+                                </div>
+                             </div>
                         )}
                     </div>
                 </div>
 
-                {/* Stats Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md border-l-4 border-blue-500">
-                        <div className="text-gray-500 dark:text-gray-400 text-sm uppercase font-semibold">Problems Solved</div>
-                        <div className="text-4xl font-bold text-gray-900 dark:text-white mt-2">{solvedCount}</div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">out of {totalChallenges} challenges</div>
-                    </div>
-                    
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md border-l-4 border-green-500">
-                         <div className="text-gray-500 dark:text-gray-400 text-sm uppercase font-semibold">Completion Rate</div>
-                         <div className="text-4xl font-bold text-gray-900 dark:text-white mt-2">{percentage}%</div>
-                         <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-3">
-                             <div className="bg-green-500 h-2 rounded-full" style={{ width: `${percentage}%` }}></div>
-                         </div>
-                    </div>
-
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md border-l-4 border-purple-500">
-                        <div className="text-gray-500 dark:text-gray-400 text-sm uppercase font-semibold">Current Rank</div>
-                        <div className="text-4xl font-bold text-gray-900 dark:text-white mt-2">
-                            {percentage >= 90 ? 'Master' : percentage >= 50 ? 'Apprentice' : 'Novice'}
-                        </div>
-                         <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">Keep coding to level up!</div>
-                    </div>
-                </div>
-
-                {/* Call to Action */}
-                <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl shadow-lg p-8 text-white flex flex-col md:flex-row items-center justify-between animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                    <div>
-                        <h2 className="text-2xl font-bold mb-2">Ready for more practice?</h2>
-                        <p className="opacity-90">Continue solving challenges to increase your rank.</p>
-                    </div>
-                    <Link 
-                        to="/practice" 
-                        className="mt-4 md:mt-0 bg-white text-indigo-600 font-bold py-3 px-8 rounded-full shadow hover:bg-gray-100 transition-colors"
-                    >
-                        Go to Practice Mode
-                    </Link>
+                {/* Progress Section */}
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Learning Progress</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {curriculum.map(category => {
+                        const percent = calculateProgress(category);
+                        return (
+                            <div key={category.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-100 dark:border-gray-700">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="text-lg font-bold text-gray-900 dark:text-white">{category.title}</h3>
+                                    <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">{percent}%</span>
+                                </div>
+                                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                                    <div 
+                                        className="bg-blue-600 h-2.5 rounded-full transition-all duration-1000 ease-out" 
+                                        style={{ width: `${percent}%` }}
+                                    ></div>
+                                </div>
+                                <div className="mt-4 text-xs text-gray-500 dark:text-gray-400">
+                                    {category.topics.length} Topics
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
         </div>
