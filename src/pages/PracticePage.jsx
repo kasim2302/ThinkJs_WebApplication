@@ -1,23 +1,49 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import CodeEditor from '../components/CodeEditor';
 import { challenges } from '../data/challenges';
+import { useAuth } from '../context/AuthContext';
 
 const PracticePage = () => {
+    const { user } = useAuth();
     const [status, setStatus] = useState('idle'); // idle, success, error
     const [message, setMessage] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [currentResultsIndex, setCurrentResultsIndex] = useState(0);
     
+    // Helper function to get user-specific storage key
+    const getStorageKey = () => {
+        if (!user?.email) return null;
+        return `solvedChallenges_${user.email}`;
+    };
+    
     // Scoring System State
     const [solvedChallenges, setSolvedChallenges] = useState(() => {
-        const saved = localStorage.getItem('solvedChallenges');
+        const storageKey = user?.email ? `solvedChallenges_${user.email}` : null;
+        if (!storageKey) return [];
+        const saved = localStorage.getItem(storageKey);
         return saved ? JSON.parse(saved) : [];
     });
     const [showResults, setShowResults] = useState(false);
 
+    // Save progress to user-specific localStorage
     useEffect(() => {
-        localStorage.setItem('solvedChallenges', JSON.stringify(solvedChallenges));
-    }, [solvedChallenges]);
+        const storageKey = getStorageKey();
+        if (storageKey) {
+            localStorage.setItem(storageKey, JSON.stringify(solvedChallenges));
+        }
+    }, [solvedChallenges, user]);
+
+    // Reset progress when user changes or logs out
+    useEffect(() => {
+        const storageKey = getStorageKey();
+        if (storageKey) {
+            const saved = localStorage.getItem(storageKey);
+            setSolvedChallenges(saved ? JSON.parse(saved) : []);
+        } else {
+            // User logged out - clear progress
+            setSolvedChallenges([]);
+        }
+    }, [user?.email]); // Only trigger when user email changes
 
     // Get unique categories
     const categories = useMemo(() => ['All', ...new Set(challenges.map(c => c.category))], []);

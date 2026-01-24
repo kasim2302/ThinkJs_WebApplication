@@ -6,7 +6,7 @@ const Profile = () => {
     const { user, updateProfile } = useAuth();
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({
-        name: user?.name || '',
+        zq1name: user?.name || '',
         avatar: user?.avatar || ''
     });
     const [message, setMessage] = useState('');
