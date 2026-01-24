@@ -11,12 +11,16 @@ import Profile from './pages/Profile.jsx'
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import Footer from './components/Footer';
+import ScrollToTop from './components/ScrollToTop';
+import KeyboardShortcuts from './components/KeyboardShortcuts';
+import LoadingTransition from './components/LoadingTransition';
 
 const App = () => {
   return (
    <AuthProvider>
     <ThemeProvider>
      <div className="font-sans antialiased transition-colors duration-300 flex flex-col min-h-screen">
+      <LoadingTransition />
       <Navbar/>
      <div className="pt-0 flex-grow"> {/* Padding top handled by specific pages or global layout if needed */}
       <Routes>
@@ -29,6 +33,8 @@ const App = () => {
      </Routes>
     </div>
     <Footer />
+    <ScrollToTop />
+    <KeyboardShortcuts />
    </div>
    </ThemeProvider>
    </AuthProvider>

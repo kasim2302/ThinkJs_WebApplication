@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { curriculum } from '../data/curriculum';
+import { AchievementGrid } from '../components/AchievementBadge';
 
 const Profile = () => {
     const { user, updateProfile } = useAuth();
@@ -43,6 +44,28 @@ const Profile = () => {
         const completedCount = category.topics.filter(t => completed.includes(t.id)).length;
         
         return Math.round((completedCount / totalTopics) * 100);
+    };
+
+    // Calculate unlocked achievements
+    const getUnlockedAchievements = () => {
+        const unlocked = [];
+        const completed = user?.completedChallenges || [];
+        const completedCount = completed.length;
+
+        if (completedCount >= 1) unlocked.push('first-topic');
+        if (completedCount >= 5) unlocked.push('five-topics');
+        if (completedCount >= 10) unlocked.push('ten-topics');
+        
+        // Check if all basics completed
+        const basicsCategory = curriculum.find(c => c.id === 'basics');
+        if (basicsCategory) {
+            const basicsCompleted = basicsCategory.topics.filter(t => completed.includes(t.id)).length;
+            if (basicsCompleted === basicsCategory.topics.length) {
+                unlocked.push('all-basics');
+            }
+        }
+
+        return unlocked;
     };
 
     if (!user) return <div className="pt-20 text-center">Please login to view profile.</div>;
@@ -149,6 +172,17 @@ const Profile = () => {
                             </div>
                         );
                     })}
+                </div>
+
+                {/* Achievements Section */}
+                <div className="mt-12">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Achievements</h2>
+                    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-8 border border-gray-100 dark:border-gray-700">
+                        <AchievementGrid unlockedAchievements={getUnlockedAchievements()} />
+                        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-8">
+                            Complete more topics to unlock new achievements!
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>

@@ -1,6 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { curriculum } from '../data/curriculum';
+import Testimonials from '../components/Testimonials';
+import FAQ from '../components/FAQ';
+import SearchBar from '../components/SearchBar';
 
 const Home = () => {
   // Get some popular topics to display
@@ -28,6 +31,12 @@ const Home = () => {
             <p className="mt-4 text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto mb-10 animate-fade-in-up animation-delay-300">
               Dive deep into ES6+ features. Learn Arrow Functions, Classes, Destructuring, and more with interactive code examples and instant feedback.
             </p>
+            
+            {/* Search Bar */}
+            <div className="max-w-2xl mx-auto mb-10 animate-fade-in-up animation-delay-500">
+              <SearchBar placeholder="Search for topics..." />
+            </div>
+            
             <div className="flex flex-col sm:flex-row justify-center gap-4 animate-fade-in-up animation-delay-500">
               <Link
                 to="/topic/arrow-functions"
@@ -136,6 +145,12 @@ const Home = () => {
                </div>
            </div>
       </div>
+
+      {/* Testimonials Section */}
+      <Testimonials />
+
+      {/* FAQ Section */}
+      <FAQ />
 
       {/* CTA Section */}
       <div className="bg-blue-600 dark:bg-indigo-900">
